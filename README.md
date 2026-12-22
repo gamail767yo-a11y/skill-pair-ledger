@@ -10,6 +10,8 @@ Skill Pair Ledger is a small, local Python CLI for checking how an agent skill c
 
 It does not launch agents, execute Skill contents, call a model or model judge, evaluate task outputs, or read transcripts or credentials. Inputs must be outcomes or measurements from a separate run that you choose to supply. The bundled demonstration is invented data, not a result for a real skill, model, benchmark suite or harness.
 
+[Worked example: Ten case IDs, only five fair comparisons](docs/field-note.md)
+
 ## See the difference in one minute
 
 **Same synthetic paired records, different CI result:** five of ten cases are comparable. A report alone is not enough to pass a coverage requirement. v0.2 can enforce an explicit threshold while preserving every aggregate finding.
