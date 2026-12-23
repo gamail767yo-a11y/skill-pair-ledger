@@ -1,13 +1,11 @@
 """Explicit file inputs and packaged synthetic demos; no runner or network I/O."""
 import argparse
-import json
 from importlib import resources
 from pathlib import Path
 import sys
 from typing import Sequence
 
 from . import __version__
-from .benchmark import audit_files
 from .model import load_manifest, load_roster, parse_manifest
 from .paired import pair
 from .report import render
@@ -95,6 +93,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 2
 
     if args.action == "audit":
+        import json
+        from .benchmark import audit_files
+
         try:
             result = audit_files(args.benchmark, args.plan)
         except (OSError, ValueError):
