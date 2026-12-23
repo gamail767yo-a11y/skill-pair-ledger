@@ -12,6 +12,8 @@ It does not launch agents, execute Skill contents, call a model or model judge, 
 
 [Worked example: Ten case IDs, only five fair comparisons](docs/field-note.md)
 
+**Check an existing skill-creator benchmark:** [audit planned cases, roles and repeats](docs/benchmark-audit.md) without rerunning a model. The new command is available from this checkout.
+
 ## See the difference in one minute
 
 **Same synthetic paired records, different CI result:** five of ten cases are comparable. A report alone is not enough to pass a coverage requirement. v0.2 can enforce an explicit threshold while preserving every aggregate finding.
