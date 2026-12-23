@@ -42,6 +42,10 @@ COVERAGE = (
     ("baseline_only", "Baseline only"),
     ("candidate_only", "Candidate only"),
 )
+EVIDENCE = (
+    ("goal", "Explicit goal on both arms"),
+    ("tests", "Compatible test totals on both arms"),
+)
 
 
 ROSTER = (
@@ -104,6 +108,17 @@ def sanitize(report: dict) -> dict:
         "schema_version": 1, "provenance": provenance, "coverage": coverage,
         "results": results, "usage": usage,
     }
+    if "evidence" in root:
+        raw_evidence = _section(root["evidence"])
+        evidence = {}
+        for key, _ in EVIDENCE:
+            raw_counts = _section(raw_evidence.get(key))
+            observed = _counter(raw_counts.get("observed_pairs"))
+            comparable = _counter(raw_counts.get("comparable_pairs"))
+            if observed > comparable or comparable != coverage["comparable"]:
+                raise ValueError("inconsistent outcome evidence counts")
+            evidence[key] = {"observed_pairs": observed, "comparable_pairs": comparable}
+        safe["evidence"] = evidence
     if "roster" in root:
         raw_roster = _section(root["roster"])
         roster = {key: _counter(raw_roster.get(key)) for key in ("planned", "missing", "unexpected")}
@@ -125,6 +140,16 @@ def _dataset(provenance: str) -> str:
 
 def _human(n: int) -> str:
     return format(n, ",")
+
+
+def _evidence_rows(evidence: dict) -> list[tuple[str, str]]:
+    rows = []
+    for key, label in EVIDENCE:
+        counts = evidence[key]
+        observed = _human(counts["observed_pairs"])
+        comparable = _human(counts["comparable_pairs"])
+        rows.append((label, f"{observed} of {comparable} comparable pairs"))
+    return rows
 
 
 def _signed(n: int) -> str:
@@ -153,6 +178,9 @@ def _render_text(data: dict) -> str:
     lines.extend(f"  {label}: {_human(results[key])}" for key, label, _ in OUTCOMES)
     lines.extend(("", "Pair coverage"))
     lines.extend(f"  {label}: {_human(coverage[key])}" for key, label in COVERAGE)
+    if "evidence" in data:
+        lines.extend(("", "Outcome evidence coverage"))
+        lines.extend(f"  {label}: {value}" for label, value in _evidence_rows(data["evidence"]))
     if "roster" in data:
         lines.extend(("", "Planned case roster"))
         lines.extend(f"  {label}: {_human(data['roster'][key])}" for key, label in ROSTER)
@@ -210,6 +238,14 @@ def _render_html(data: dict) -> str:
     else:
         token_layout = '<p class="empty">Not available; no paired token observations.</p>'
 
+    evidence_panel = ""
+    if "evidence" in data:
+        rows = "".join(_stat(label, value) for label, value in _evidence_rows(data["evidence"]))
+        evidence_panel = (
+            '<section class="panel wide" aria-labelledby="evidence"><h2 id="evidence">'
+            'Outcome evidence coverage</h2><dl class="facts">' + rows + '</dl></section>'
+        )
+
     roster_panel = ""
     if "roster" in data:
         rows = "".join(_stat(label, _human(data["roster"][key])) for key, label in ROSTER)
@@ -236,7 +272,7 @@ def _render_html(data: dict) -> str:
 <p class="hint">Pairs with usage on both sides: <strong>{_human(usage['paired_cases'])}</strong></p>
 {token_layout}<p class="hint">{TOKEN_NOTE}</p></section>
 <section class="panel wide" aria-labelledby="coverage"><h2 id="coverage">Pair coverage</h2>
-<dl class="facts">{coverage_rows}</dl></section>{roster_panel}
+<dl class="facts">{coverage_rows}</dl></section>{evidence_panel}{roster_panel}
 </div><footer><p>{CAUTION}</p><p>{PRIVACY}</p></footer>
 </main></body></html>
 """

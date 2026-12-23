@@ -113,6 +113,8 @@ def pair(baseline: Manifest, candidate: Manifest, roster: Roster | None = None) 
     }
     results = {"candidate_wins": 0, "ties": 0, "baseline_wins": 0}
     totals = _TokenTotals()
+    goal_evidence = 0
+    test_evidence = 0
     for case_id in sorted(matched):
         left_case, right_case = baseline.cases[case_id], candidate.cases[case_id]
         exclusion = _exclude(left_case, right_case)
@@ -122,6 +124,11 @@ def pair(baseline: Manifest, candidate: Manifest, roster: Roster | None = None) 
         coverage["comparable"] += 1
         results[_outcome(left_case, right_case)] += 1
         totals.add(left_case, right_case)
+        if left_case.goal is not None and right_case.goal is not None:
+            goal_evidence += 1
+        left_tests, right_tests = left_case.tests, right_case.tests
+        if left_tests is not None and right_tests is not None and left_tests.total == right_tests.total:
+            test_evidence += 1
 
     report = {
         "schema_version": 1,
@@ -129,6 +136,10 @@ def pair(baseline: Manifest, candidate: Manifest, roster: Roster | None = None) 
         "coverage": coverage,
         "results": results,
         "usage": totals.result(),
+        "evidence": {
+            "goal": {"observed_pairs": goal_evidence, "comparable_pairs": coverage["comparable"]},
+            "tests": {"observed_pairs": test_evidence, "comparable_pairs": coverage["comparable"]},
+        },
     }
     if roster is not None:
         report["roster"] = {

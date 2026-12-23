@@ -22,6 +22,10 @@ IMPROVES = {
         "baseline_only": 0, "candidate_only": 0,
     },
     "results": {"candidate_wins": 3, "ties": 4, "baseline_wins": 1},
+    "evidence": {
+        "goal": {"observed_pairs": 8, "comparable_pairs": 8},
+        "tests": {"observed_pairs": 8, "comparable_pairs": 8},
+    },
     "usage": {
         "paired_cases": 8, "baseline_input_tokens": 5600,
         "baseline_output_tokens": 800, "candidate_input_tokens": 6800,
@@ -37,6 +41,10 @@ MIXED = {
         "baseline_only": 1, "candidate_only": 1,
     },
     "results": {"candidate_wins": 2, "ties": 2, "baseline_wins": 1},
+    "evidence": {
+        "goal": {"observed_pairs": 4, "comparable_pairs": 5},
+        "tests": {"observed_pairs": 3, "comparable_pairs": 5},
+    },
     "usage": {
         "paired_cases": 4, "baseline_input_tokens": 310,
         "baseline_output_tokens": 75, "candidate_input_tokens": 250,
@@ -119,6 +127,7 @@ class PairedFixtureCLI(unittest.TestCase):
         self.assertEqual(report["coverage"]["baseline_only"], 0)
         self.assertEqual(report["coverage"]["candidate_only"], 0)
         self.assertEqual(report["results"], MIXED["results"])
+        self.assertEqual(report["evidence"], MIXED["evidence"])
         self.assertEqual(report["usage"], MIXED["usage"])
 
     def test_tokens_from_failed_arm_are_real_observations_when_recorded(self) -> None:
@@ -138,7 +147,21 @@ class PairedFixtureCLI(unittest.TestCase):
     def test_missing_tests_on_only_one_side_does_not_turn_into_a_loss(self) -> None:
         report = self.compare(*self.selected("mixed", {"missing-test-count"}))
         self.assertEqual(report["results"], {"candidate_wins": 0, "ties": 1, "baseline_wins": 0})
+        self.assertEqual(report["evidence"], {
+            "goal": {"observed_pairs": 1, "comparable_pairs": 1},
+            "tests": {"observed_pairs": 0, "comparable_pairs": 1},
+        })
         self.assertEqual(report["usage"]["delta_total_tokens"], -15)
+
+    def test_explicit_false_goals_and_zero_test_totals_are_observed(self) -> None:
+        baseline, candidate = self.selected("mixed", {"stable-failure"})
+        for arm in (baseline, candidate):
+            arm["cases"][0]["tests"] = {"passed": 0, "total": 0}
+        report = self.compare(baseline, candidate)
+        self.assertEqual(report["evidence"], {
+            "goal": {"observed_pairs": 1, "comparable_pairs": 1},
+            "tests": {"observed_pairs": 1, "comparable_pairs": 1},
+        })
 
     def test_true_zero_usage_on_both_arms_is_observed_zero(self) -> None:
         baseline, candidate = self.selected("mixed", {"stable-failure"})
@@ -155,6 +178,10 @@ class PairedFixtureCLI(unittest.TestCase):
         self.assertEqual(report["coverage"]["criteria_mismatch"], 1)
         self.assertEqual(report["coverage"]["unavailable"], 0)
         self.assertEqual(report["coverage"]["comparable"], 0)
+        self.assertEqual(report["evidence"], {
+            "goal": {"observed_pairs": 0, "comparable_pairs": 0},
+            "tests": {"observed_pairs": 0, "comparable_pairs": 0},
+        })
 
     def test_unavailable_precedes_unequal_test_total_without_double_counting(self) -> None:
         baseline, candidate = self.selected("mixed", {"test-count-changed"})
@@ -250,6 +277,7 @@ class PairedFixtureCLI(unittest.TestCase):
         candidate["cases"][0]["usage"]["input_tokens"] += 200
         changed = self.compare(baseline, candidate)
         self.assertEqual(changed["results"], report["results"])
+        self.assertEqual(changed["evidence"], report["evidence"])
         self.assertEqual(changed["usage"]["delta_total_tokens"], 180)
 
     def test_data_not_rooted_in_a_git_checkout_is_comparable(self) -> None:

@@ -108,8 +108,8 @@ def _identify(value: object) -> str:
     return value
 
 
-def _counter(value: object, lower: int = 0) -> int:
-    if type(value) is not int or not lower <= value <= MAX_COUNTER:
+def _counter(value: object) -> int:
+    if type(value) is not int or not 0 <= value <= MAX_COUNTER:
         raise ManifestError("metric")
     return value
 
@@ -176,7 +176,7 @@ def _parse_case(value: object) -> Case:
     tests = None
     if case["tests"] is not None:
         counters = _record(case["tests"], _TESTS)
-        passed, total = _counter(counters["passed"]), _counter(counters["total"], 1)
+        passed, total = _counter(counters["passed"]), _counter(counters["total"])
         if passed > total:
             raise ManifestError("metric")
         tests = Counts(passed=passed, total=total)

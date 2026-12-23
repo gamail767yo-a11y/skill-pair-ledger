@@ -130,6 +130,52 @@ class PairedTests(unittest.TestCase):
         self.assertEqual(report["coverage"]["comparable"], 0)
         self.assertEqual(sum(report["results"].values()), 0)
 
+    def test_goal_and_test_evidence_are_counted_independently(self):
+        examples = (
+            ("both tests absent", case(goal=False), case(goal=True), 1, 0, "candidate_wins"),
+            ("tests on one arm", case(), case(tests=(2, 2)), 1, 0, "ties"),
+            ("explicit false and recorded zero", case(goal=False, tests=(0, 0)),
+             case(goal=False, tests=(0, 0)), 1, 1, "ties"),
+            ("failed without a goal", case(status="failed", tests=(0, 0)),
+             case(goal=False, tests=(0, 0)), 0, 1, "candidate_wins"),
+            ("zero vs positive totals", case(tests=(0, 0)), case(tests=(2, 2)),
+             1, 0, "ties"),
+        )
+        for label, left, right, goal, tests, outcome in examples:
+            with self.subTest(label=label):
+                report = compare(left, right)
+                self.assertEqual(report["coverage"]["comparable"], 1)
+                self.assertEqual(report["results"][outcome], 1)
+                self.assertEqual(report["evidence"], {
+                    "goal": {"observed_pairs": goal, "comparable_pairs": 1},
+                    "tests": {"observed_pairs": tests, "comparable_pairs": 1},
+                })
+
+    def test_evidence_denominators_exclude_noncomparable_and_one_sided_cases(self):
+        left = run(
+            "baseline", case("compared", tests=(1, 1)), case("one-sided", tests=(0, 0)),
+            case("different-totals", tests=(1, 1)), case("different-criteria", tests=(0, 0)),
+        )
+        right = run(
+            "candidate", case("compared", tests=(1, 1)),
+            case("different-totals", tests=(2, 2)),
+            case("different-criteria", criteria="different", tests=(0, 0)),
+        )
+        report = pair(left, right)
+        self.assertEqual(report["coverage"]["union"], 4)
+        self.assertEqual(report["coverage"]["comparable"], 1)
+        self.assertEqual(report["evidence"], {
+            "goal": {"observed_pairs": 1, "comparable_pairs": 1},
+            "tests": {"observed_pairs": 1, "comparable_pairs": 1},
+        })
+
+        no_pairs = compare(case(tests=(1, 1)), case(tests=(2, 2)))
+        self.assertEqual(no_pairs["coverage"]["comparable"], 0)
+        self.assertEqual(no_pairs["evidence"], {
+            "goal": {"observed_pairs": 0, "comparable_pairs": 0},
+            "tests": {"observed_pairs": 0, "comparable_pairs": 0},
+        })
+
     def test_candidate_completion_precedes_goal_outcome(self):
         report = compare(case(status="failed"), case(goal=False))
         self.assertEqual(report["results"]["candidate_wins"], 1)

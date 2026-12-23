@@ -156,11 +156,17 @@ class ParseManifestTest(unittest.TestCase):
     def test_boolean_metric_does_not_count_as_an_integer(self) -> None:
         self.error(encode(sample(cases=[sample_case(usage={"input_tokens": True, "output_tokens": 0})])), "metric")
 
-    def test_test_denominator_must_be_positive(self) -> None:
-        self.error(encode(sample(cases=[sample_case(tests={"passed": 0, "total": 0})])), "metric")
+    def test_zero_tests_is_an_observation_not_missing(self) -> None:
+        for tests, expected in (({"passed": 0, "total": 0}, Counts(0, 0)), (None, None)):
+            with self.subTest(tests=tests):
+                manifest = parse_manifest(encode(sample(cases=[sample_case(tests=tests)])))
+                self.assertEqual(manifest.cases["check-alpha"].tests, expected)
 
     def test_test_numerator_cannot_exceed_denominator(self) -> None:
-        self.error(encode(sample(cases=[sample_case(tests={"passed": 4, "total": 3})])), "metric")
+        for passed, total in ((4, 3), (1, 0)):
+            with self.subTest(passed=passed, total=total):
+                self.error(encode(sample(cases=[sample_case(tests={"passed": passed, "total": total})])),
+                           "metric")
 
     def test_zero_token_use_is_a_real_observation(self) -> None:
         manifest = parse_manifest(encode(sample(cases=[sample_case(usage={"input_tokens": 0, "output_tokens": 0})])))

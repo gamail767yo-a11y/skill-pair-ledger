@@ -27,6 +27,13 @@ def clear_usage(report):
     report["usage"] = {key: (0 if key == "paired_cases" else None) for key in report["usage"]}
 
 
+def make_evidence(goal=1, tests=0, comparable=2):
+    return {
+        "goal": {"observed_pairs": goal, "comparable_pairs": comparable},
+        "tests": {"observed_pairs": tests, "comparable_pairs": comparable},
+    }
+
+
 class ReportTests(unittest.TestCase):
     def test_json_preserves_exact_counter_values_and_contract(self):
         source = make_report()
@@ -36,6 +43,82 @@ class ReportTests(unittest.TestCase):
         report = json.loads(render(make_report(), "json"))
         self.assertEqual(report["results"]["baseline_wins"], 0)
         self.assertIsNotNone(report["results"]["baseline_wins"])
+
+    def test_outcome_evidence_shows_each_denominator_and_observed_zero(self):
+        report = make_report()
+        report["evidence"] = make_evidence()
+        self.assertEqual(json.loads(render(report, "json"))["evidence"], make_evidence())
+        text = render(report, "text")
+        html = render(report, "html")
+        self.assertIn("Outcome evidence coverage", text)
+        self.assertIn('<h2 id="evidence">Outcome evidence coverage</h2>', html)
+        for label, value in (
+            ("Explicit goal on both arms", "1 of 2 comparable pairs"),
+            ("Compatible test totals on both arms", "0 of 2 comparable pairs"),
+        ):
+            with self.subTest(label=label):
+                self.assertIn(f"{label}: {value}", text)
+                self.assertIn(f"<dt>{label}</dt><dd>{value}</dd>", html)
+
+    def test_old_v1_report_without_evidence_keeps_it_absent(self):
+        report = make_report()
+        self.assertNotIn("evidence", json.loads(render(report, "json")))
+        for form in ("text", "html"):
+            with self.subTest(form=form):
+                self.assertNotIn("Outcome evidence coverage", render(report, form))
+
+    def test_outcome_evidence_with_no_comparable_pairs_has_zero_denominators(self):
+        report = make_report()
+        report["coverage"].update(comparable=0, unavailable=3)
+        report["results"] = {key: 0 for key in report["results"]}
+        clear_usage(report)
+        report["evidence"] = make_evidence(goal=0, comparable=0)
+        self.assertEqual(json.loads(render(report, "json"))["evidence"], make_evidence(goal=0, comparable=0))
+        for form in ("text", "html"):
+            with self.subTest(form=form):
+                self.assertEqual(render(report, form).count("0 of 0 comparable pairs"), 2)
+
+    def test_outcome_evidence_counts_must_be_nonnegative_integers(self):
+        for field in ("observed_pairs", "comparable_pairs"):
+            for value in (True, -1, 0.5, None, "1", 2**63):
+                with self.subTest(field=field, value=value):
+                    report = make_report()
+                    report["evidence"] = make_evidence()
+                    report["evidence"]["goal"][field] = value
+                    with self.assertRaisesRegex(ValueError, "report counter"):
+                        sanitize(report)
+
+    def test_outcome_evidence_counts_must_reconcile(self):
+        for observed, comparable in ((3, 2), (0, 1)):
+            with self.subTest(observed=observed, comparable=comparable):
+                report = make_report()
+                report["evidence"] = make_evidence()
+                report["evidence"]["tests"] = {
+                    "observed_pairs": observed, "comparable_pairs": comparable,
+                }
+                with self.assertRaisesRegex(ValueError, "^inconsistent outcome evidence counts$"):
+                    render(report, "html")
+
+    def test_present_evidence_requires_both_sections_and_known_counter_names(self):
+        report = make_report()
+        report["evidence"] = {"goal": make_evidence()["goal"]}
+        with self.assertRaisesRegex(ValueError, "^invalid report section$"):
+            sanitize(report)
+        report["evidence"]["tests"] = {"observed": 0, "comparable_pairs": 2}
+        with self.assertRaisesRegex(ValueError, "^invalid report counter$"):
+            sanitize(report)
+
+    def test_outcome_evidence_renders_only_known_aggregate_counters(self):
+        report = make_report()
+        report["evidence"] = make_evidence()
+        report["evidence"]["notes"] = "fictional-origin-path"
+        report["evidence"]["goal"]["case_id"] = "fictional-case-canary"
+        self.assertEqual(json.loads(render(report, "json"))["evidence"], make_evidence())
+        for form in ("text", "html"):
+            with self.subTest(form=form):
+                result = render(report, form)
+                self.assertNotIn("fictional-origin-path", result)
+                self.assertNotIn("fictional-case-canary", result)
 
     def test_no_token_pairs_render_null_and_not_available(self):
         report = make_report()
