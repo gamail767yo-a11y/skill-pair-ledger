@@ -1,0 +1,4 @@
+{"runs":[
+  {"eval_id":0,"configuration":"without_skill","run_number":1,"result":{"passed":1,"failed":1,"total":2,"pass_rate":0.5}},
+  {"eval_id":0,"configuration":"with_skill","run_number":1,"result":{"passed":2,"failed":0,"total":2,"pass_rate":1.0}}
+]}

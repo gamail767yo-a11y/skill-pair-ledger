@@ -1,11 +1,13 @@
 """Explicit file inputs and packaged synthetic demos; no runner or network I/O."""
 import argparse
+import json
 from importlib import resources
 from pathlib import Path
 import sys
 from typing import Sequence
 
 from . import __version__
+from .benchmark import audit_files
 from .model import load_manifest, load_roster, parse_manifest
 from .paired import pair
 from .report import render
@@ -65,6 +67,11 @@ def _options() -> argparse.ArgumentParser:
     demo.add_argument("--fixture", choices=DEMOS, default="improves")
     demo.add_argument("--format", choices=FORMATS, default="text")
     _coverage_flags(demo)
+    audit = commands.add_parser("audit", allow_abbrev=False,
+                                help="check skill-creator benchmark run coverage against an explicit plan")
+    audit.add_argument("benchmark", type=Path)
+    audit.add_argument("--plan", type=Path, required=True, metavar="FILE",
+                       help="independently planned cases, run numbers, and role labels")
     return parser
 
 
@@ -79,13 +86,22 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         args = _options().parse_args(argv)
         roster_path = getattr(args, "roster", None)
-        if args.expected_cases is not None and (
+        if getattr(args, "expected_cases", None) is not None and (
             args.min_coverage is None or roster_path is not None
         ):
             raise _UsageError
     except _UsageError:
         sys.stderr.write(f"{PROGRAM}: invalid arguments. Use --help.\n")
         return 2
+
+    if args.action == "audit":
+        try:
+            result = audit_files(args.benchmark, args.plan)
+        except (OSError, ValueError):
+            sys.stderr.write(f"{PROGRAM}: invalid local benchmark or plan. See audit documentation.\n")
+            return 2
+        sys.stdout.write(json.dumps(result, sort_keys=True) + "\n")
+        return 0 if result["coverage_complete"] else 1
 
     try:
         if args.action == "demo":

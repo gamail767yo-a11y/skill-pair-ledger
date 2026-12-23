@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import stat
 from dataclasses import dataclass
@@ -191,7 +192,16 @@ def _parse_case(value: object) -> Case:
     return Case(case_id=case_id, criteria_id=criteria, status=status, goal=goal, tests=tests, usage=usage)
 
 
-def _parse_json(data: bytes) -> object:
+def _finite_float(source: str) -> float:
+    if len(source) > 48:
+        raise ManifestError("number")
+    value = float(source)
+    if not math.isfinite(value):
+        raise ManifestError("number")
+    return value
+
+
+def _parse_json(data: bytes, *, allow_floats: bool = False) -> object:
     """Shared bounded JSON decoder; do not expose raw input in errors."""
     if type(data) is not bytes:
         raise ManifestError("language")
@@ -206,7 +216,7 @@ def _parse_json(data: bytes) -> object:
         raw = json.loads(
             text,
             object_pairs_hook=_distinct_object,
-            parse_float=_reject_float,
+            parse_float=_finite_float if allow_floats else _reject_float,
             parse_int=_parse_int,
             parse_constant=_reject_float,
         )
