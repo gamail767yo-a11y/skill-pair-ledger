@@ -32,6 +32,8 @@ The second command prints the full report and exits 1 (as intended). No packages
 
 **Help improve it:** discuss [goal/test evidence coverage](https://github.com/gamail767yo-a11y/skill-pair-ledger/issues/1), or try the [expected-case roster contributed in PR #3](https://github.com/gamail767yo-a11y/skill-pair-ledger/pull/3). Share minimal dummy manifests rather than private evaluations.
 
+[Compare raw goal-success percentages with matched outcomes](docs/pass-rate-vs-paired.md) on the same synthetic records.
+
 ## Try it without installing anything
 
 From the extracted source folder, use Python 3.11 or newer:
