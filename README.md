@@ -12,7 +12,7 @@ It does not launch agents, execute Skill contents, call a model or model judge, 
 
 [Worked example: Ten case IDs, only five fair comparisons](docs/field-note.md)
 
-**Check an existing skill-creator benchmark:** [audit planned cases, roles and repeats](docs/benchmark-audit.md) without rerunning a model. The new command is available from this checkout.
+**Check an existing skill-creator benchmark:** [audit planned cases, roles and repeats](docs/benchmark-audit.md) without rerunning a model. The new command is available from this checkout (v0.2.2 candidate); the [published v0.2.1 release](https://github.com/gamail767yo-a11y/skill-pair-ledger/releases/tag/v0.2.1) does not include it. See [candidate release notes](#release-notes-v022-candidate).
 
 ## See the difference in one minute
 
@@ -59,6 +59,12 @@ which outcomes and token totals to expect. If you already use
 ```sh
 PYTHONPATH=src uv run --offline --no-project --no-python-downloads python -m skillscore demo
 ```
+
+### Release notes: v0.2.2 candidate
+
+- Audit planned cases, explicit role labels and repeats in a supplied skill-creator benchmark, with bounded local JSON parsing. The audit checks coverage, not task success or authentic model performance.
+- Retain offline comparison and the documented matched-case safeguards; no runtime dependency or model call is added.
+- Include reproducible synthetic audit fixtures in the source package.
 
 ### Optional install and your own records
 
