@@ -158,7 +158,7 @@ class RosterTests(unittest.TestCase):
             parse_roster(b" " * (MAX_BYTES + 1))
         self.assertEqual("limit", error.exception.code)
 
-    @unittest.skipUnless(os.name == "posix", "POSIX symlink creation")
+    @unittest.skipUnless(os.name in ("posix", "nt"), "platform has no supported symlink creation")
     def test_roster_file_rejects_symlink(self):
         self.write_inputs()
         alias = self.root / "PRIVATE-link.json"
