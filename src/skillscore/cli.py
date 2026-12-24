@@ -1,6 +1,7 @@
 """Explicit file inputs and packaged synthetic demos; no runner or network I/O."""
 import argparse
 from importlib import resources
+from io import TextIOWrapper
 from pathlib import Path
 import sys
 from typing import Sequence
@@ -81,6 +82,13 @@ def _demo(name: str):
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Exit 0 for a report, 1 for policy failure, 2 for invalid input."""
+    # The formats contain Unicode. Windows redirected standard output may
+    # otherwise default to a legacy code page and fail before writing a report.
+    # Apply the CLI's UTF-8 contract only to actual text streams; embedded
+    # callers substituting StringIO still receive their ordinary Python text.
+    for stream in (sys.stdout, sys.stderr):
+        if isinstance(stream, TextIOWrapper):
+            stream.reconfigure(encoding="utf-8")
     try:
         args = _options().parse_args(argv)
         roster_path = getattr(args, "roster", None)

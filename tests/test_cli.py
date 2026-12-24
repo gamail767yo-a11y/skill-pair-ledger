@@ -14,9 +14,11 @@ class TestPublicEntryPoint(unittest.TestCase):
     def run_cli(self, *arguments, cwd=None):
         env = os.environ.copy()
         env["PYTHONPATH"] = str(ROOT / "src")
+        # Exercise portable output under an intentionally restrictive locale.
+        env["PYTHONIOENCODING"] = "ascii"
         return subprocess.run(
             [sys.executable, "-m", "skillscore", *map(str, arguments)],
-            cwd=cwd or ROOT, env=env, text=True, capture_output=True, timeout=10,
+            cwd=cwd or ROOT, env=env, encoding='utf-8', capture_output=True, timeout=10,
         )
 
     def test_help_exposes_both_actions(self):

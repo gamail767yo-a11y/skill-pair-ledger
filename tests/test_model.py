@@ -223,7 +223,7 @@ class LoadManifestTest(unittest.TestCase):
                 load_manifest(Path(d))
             self.assertEqual(caught.exception.code, "source")
 
-    @unittest.skipUnless(os.name == "posix", "POSIX symlink creation")
+    @unittest.skipUnless(os.name in ("posix", "nt"), "platform has no supported symlink creation")
     def test_symlink_to_valid_manifest_is_not_followed(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             source = Path(d) / "valid.json"
