@@ -1,0 +1,55 @@
+name: Windows CI
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  native-windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.12']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Confirm native Windows Python
+        run: python -c "import sys, struct; assert sys.platform == 'win32' and struct.calcsize('P') == 8"
+      - name: Run the source tests
+        env:
+          PYTHONPATH: src
+        run: python -m unittest discover -s tests
+      - name: Run the source demo
+        env:
+          PYTHONPATH: src
+        run: python -m skillscore demo
+      - name: Build the wheel
+        run: python -m pip wheel --disable-pip-version-check --no-deps -w "${{ runner.temp }}/ledger-dist" .
+      - name: Install and test the wheel in a clean Windows venv
+        shell: pwsh
+        run: |
+          $dist = Join-Path $env:RUNNER_TEMP 'ledger-dist'
+          $venv = Join-Path $env:RUNNER_TEMP 'ledger-venv'
+          python -m venv $venv
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $wheel = @(Get-ChildItem $dist -Filter '*.whl' -File)
+          if ($wheel.Count -ne 1) { exit 1 }
+          $python = Join-Path $venv 'Scripts/python.exe'
+          $cli = Join-Path $venv 'Scripts/skill-pair-ledger.exe'
+          & $python -m pip install --no-index --no-deps $wheel[0].FullName
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Set-Location $env:RUNNER_TEMP
+          $plain = & $cli demo --fixture mixed --format json
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $gated = & $cli demo --fixture mixed --format json --min-coverage 95
+          if ($LASTEXITCODE -ne 1) { exit 1 }
+          if (($plain -join " `n") -cne ($gated -join " `n")) { exit 1 }
+          $plain -join "`n" | ConvertFrom-Json | Out-Null
+          $html = & $cli demo --fixture mixed --format html
+          if ($LASTEXITCODE -ne 0 -or -not ($html -match '<html')) { exit 1 }
+          exit 0
