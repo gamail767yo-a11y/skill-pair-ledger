@@ -12,7 +12,7 @@ It does not launch agents, execute Skill contents, call a model or model judge, 
 
 [Worked example: Ten case IDs, only five fair comparisons](docs/field-note.md)
 
-**Check an existing skill-creator benchmark:** [audit planned cases, roles and repeats](docs/benchmark-audit.md) without rerunning a model. The new command is available from this checkout (v0.2.2 candidate); the [published v0.2.1 release](https://github.com/gamail767yo-a11y/skill-pair-ledger/releases/tag/v0.2.1) does not include it. See [candidate release notes](#release-notes-v022-candidate).
+**Check an existing skill-creator benchmark:** [audit planned cases, roles and repeats](docs/benchmark-audit.md) without rerunning a model. The command is included in the [published v0.2.2 release](https://github.com/gamail767yo-a11y/skill-pair-ledger/releases/tag/v0.2.2). It is also available in the development checkout. See [release notes](#release-notes-v022).
 
 ## See the difference in one minute
 
@@ -53,14 +53,29 @@ PYTHONPATH=src python3 -m skillscore demo --fixture mixed --format html > ledger
 ```
 
 Open `ledger-demo.html` locally. The [fixture notes](docs/fixtures.md) explain
-which outcomes and token totals to expect. If you already use
+which outcomes and token totals to expect.
+
+**Windows PowerShell (64-bit Python 3.11 or 3.12):** the source checkout also supports this no-install demonstration. In a new PowerShell window, use the tested development revision:
+
+```powershell
+git clone https://github.com/gamail767yo-a11y/skill-pair-ledger.git
+Set-Location skill-pair-ledger
+git checkout --detach 9c7ee714a1ac3d70ab2d2c778f8a2eee85ad020d
+$env:PYTHONPATH = 'src'
+python -m skillscore demo
+python -m unittest discover -s tests
+```
+
+[Native Windows CI](https://github.com/gamail767yo-a11y/skill-pair-ledger/actions/runs/51568203826) ran the source demo and suite on both Python versions. Each ran 176 tests with 175 passing and one POSIX-only FIFO test skipped. It also built and installed a fresh wheel in a clean Windows virtual environment; the installed `.exe` entry point passed the JSON coverage gate and HTML smoke checks. The UTF-8 redirected-output fix is newer than the published v0.2.2 tag. The CI-built wheel is not the same file as the published wheel, so this is Windows evidence for the checked source and rebuilt wheel, not a verification of the old downloadable wheel.
+
+If you already use
 [uv](https://docs.astral.sh/uv/), the equivalent offline source command is:
 
 ```sh
 PYTHONPATH=src uv run --offline --no-project --no-python-downloads python -m skillscore demo
 ```
 
-### Release notes: v0.2.2 candidate
+### Release notes: v0.2.2
 
 - Audit planned cases, explicit role labels and repeats in a supplied skill-creator benchmark, with bounded local JSON parsing. The audit checks coverage, not task success or authentic model performance.
 - Retain offline comparison and the documented matched-case safeguards; no runtime dependency or model call is added.
@@ -74,7 +89,7 @@ skill-pair-ledger demo
 skill-pair-ledger compare baseline.json candidate.json --format json
 ```
 
-That installs from this extracted source tree, not an online package. Use
+That installs from this extracted source tree, not an online registry. The [v0.2.2 GitHub release](https://github.com/gamail767yo-a11y/skill-pair-ledger/releases/tag/v0.2.2) also provides a universal Python wheel and source distribution, with SHA-256 checksums; its release verification covers Linux. The Homebrew formula is still pinned to v0.2.1. Use
 a virtual environment if you do not want to change your default Python
 environment. The install's build backend may require its packages; the
 zero-install source command above does not.
