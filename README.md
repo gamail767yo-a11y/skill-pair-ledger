@@ -1,6 +1,6 @@
 # Skill Pair Ledger
 
-**[▶ Watch the short video walkthrough (MP4)](https://github.com/gamail767yo-a11y/skill-pair-ledger/releases/download/v0.2.0/skill-pair-ledger-motion.mp4)**
+**[▶ Watch the original v0.2.0 walkthrough (MP4)](https://github.com/gamail767yo-a11y/skill-pair-ledger/releases/download/v0.2.0/skill-pair-ledger-motion.mp4)**
 
 [**Try the no-install proof demo**](https://gamail767yo-a11y.github.io/skill-pair-ledger/) · [**Download the latest release**](https://github.com/gamail767yo-a11y/skill-pair-ledger/releases/latest)
 
@@ -32,7 +32,7 @@ PYTHONPATH=src python3 -m skillscore demo --fixture mixed --min-coverage 95
 
 The second command prints the full report and exits 1 (as intended). No packages, agents, keys, or model calls are needed after you have the checkout and Python 3.11+. The inputs are invented, not measured agent results. See [fixture notes](docs/fixtures.md), [how the v0.2 gate differs](docs/updates-0.2.md), and [the exact paired inputs](src/skillscore/fixtures/mixed/).
 
-**Help improve it:** discuss [goal/test evidence coverage](https://github.com/gamail767yo-a11y/skill-pair-ledger/issues/1), or try the [expected-case roster contributed in PR #3](https://github.com/gamail767yo-a11y/skill-pair-ledger/pull/3). Share minimal dummy manifests rather than private evaluations.
+**Help improve it:** try the [expected-case roster contributed in PR #3](https://github.com/gamail767yo-a11y/skill-pair-ledger/pull/3) or [audit a benchmark](docs/benchmark-audit.md). If you tested it, [report what happened](https://github.com/gamail767yo-a11y/skill-pair-ledger/issues) with the release or commit, OS, Python version and expected versus observed behavior; discuss [independent repeated paired trials in issue #4](https://github.com/gamail767yo-a11y/skill-pair-ledger/issues/4). Share only minimal dummy manifests, not private evaluations.
 
 [Compare raw goal-success percentages with matched outcomes](docs/pass-rate-vs-paired.md) on the same synthetic records.
 
