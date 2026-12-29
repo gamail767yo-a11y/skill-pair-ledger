@@ -43,6 +43,8 @@ jobs:
           $cli = Join-Path $venv 'Scripts/skill-pair-ledger.exe'
           & $python -m pip install --no-index --no-deps $wheel[0].FullName
           if ($LASTEXITCODE -ne 0) { exit 1 }
+          & $python "$env:GITHUB_WORKSPACE/scripts/verify_release_candidate.py"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
           Set-Location $env:RUNNER_TEMP
           $plain = & $cli demo --fixture mixed --format json
           if ($LASTEXITCODE -ne 0) { exit 1 }

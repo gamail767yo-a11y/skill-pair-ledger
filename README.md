@@ -75,6 +75,19 @@ If you already use
 PYTHONPATH=src uv run --offline --no-project --no-python-downloads python -m skillscore demo
 ```
 
+### Development candidate: 0.3.0rc1 (not published)
+
+The version printed by a development build now distinguishes it from the
+published v0.2.2 wheel. Proposed changes since v0.2.2:
+
+- Opt-in manifest schema 2 detects mismatched declared repeat identities before comparison. See [repeat identity](#keep-independent-repeats-from-being-accidentally-paired-development-checkout-only).
+- Redirected reports use UTF-8; native Windows source and rebuilt-wheel checks are included in CI.
+- Legacy manifest schema 1 and report shapes remain unchanged.
+
+This is a candidate, not a downloadable release. The current release remains
+v0.2.2, with its original Linux-only release verification. No pooling,
+statistical significance, or proof of actual skill use is added.
+
 ### Release notes: v0.2.2
 
 - Audit planned cases, explicit role labels and repeats in a supplied skill-creator benchmark, with bounded local JSON parsing. The audit checks coverage, not task success or authentic model performance.
