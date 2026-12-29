@@ -8,7 +8,7 @@ from typing import Sequence
 
 from . import __version__
 from .model import load_manifest, load_roster, parse_manifest
-from .paired import pair
+from .paired import RepeatIdentityError, pair
 from .report import render
 
 FORMATS = ("text", "json", "html")
@@ -124,6 +124,9 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     try:
         result = pair(baseline, candidate, roster)
+    except RepeatIdentityError:
+        sys.stderr.write(f"{PROGRAM}: manifests have incompatible repeat identity or schema version.\n")
+        return 2
     except ValueError:
         sys.stderr.write(f"{PROGRAM}: manifests have incompatible pairing metadata.\n")
         return 2

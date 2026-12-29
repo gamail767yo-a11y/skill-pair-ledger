@@ -47,6 +47,24 @@ class PairedTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "^runs describe different experiments$"):
             pair(run("baseline", case()), replace(run("candidate", case()), experiment_id="SECRET"))
 
+    def test_repeat_identity_prevents_cross_repeat_pairing(self):
+        left = replace(run("baseline", case()), schema_version=2, trial_id="repeat-private-1")
+        right = replace(run("candidate", case()), schema_version=2, trial_id="repeat-private-2")
+        with self.assertRaisesRegex(ValueError, "^runs lack matching repeat identity$"):
+            pair(left, right)
+        with self.assertRaisesRegex(ValueError, "manifest schema versions"):
+            pair(left, run("candidate", case()))
+        with self.assertRaisesRegex(ValueError, "matching repeat identity"):
+            pair(left, replace(right, trial_id=None))
+
+    def test_same_repeat_keeps_legacy_report_values_and_no_labels(self):
+        left = run("baseline", case())
+        right = run("candidate", case())
+        report = pair(replace(left, schema_version=2, trial_id="repeat-private-1"),
+                      replace(right, schema_version=2, trial_id="repeat-private-1"))
+        self.assertEqual(pair(left, right), report)
+        self.assertNotIn("repeat-private", json.dumps(report))
+
     def test_refuses_mixed_observed_and_synthetic_provenance(self):
         with self.assertRaisesRegex(ValueError, "provenance"):
             pair(run("baseline", case()), run("candidate", case(), provenance="observed"))

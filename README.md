@@ -182,6 +182,32 @@ aggregates results and does not expose case IDs, validation input or file
 paths. Aggregate measurements may still describe a private experiment;
 review a report before sharing.
 
+### Keep independent repeats from being accidentally paired (development checkout only)
+
+When running the same cases multiple times, decide each repeat identifier in advance.
+In the development checkout, manifest schema **2** has the same exact fields as
+v1 plus one required top-level `trial_id`, a printable identifier of 1–128
+characters. Both arms of one repeat must declare schema 2 and the exact same
+`trial_id`. A mismatched or missing identifier, or a v1/v2 mixture, exits **2**
+with no report or input labels. The comparison report has the existing schema
+and does not print repeat identifiers. Legacy schema 1 remains unchanged.
+
+For example, add `"schema_version": 2, "trial_id": "repeat-01"` (as a
+replacement for the existing `schema_version` and a new key) to both
+manifests for the independently planned first repeat. Keep `repeat-02` in
+its own baseline and candidate files, then run `compare` separately per
+repeat. Do not concatenate the manifests or rerun only one arm under a
+previous identifier. You can reuse the experiment’s v1 roster to check case
+membership in every repeat. The currently published v0.2.2 does **not**
+support schema 2.
+
+This check prevents mismatched declared repeats; it does not prove the
+labels are authentic, account for an entirely missing repeat, pool trials,
+or estimate statistical significance. For planned repeat-slot coverage in
+a skill-creator export, use the separate [audit command](docs/benchmark-audit.md).
+A programmatic plan for a set of generic repeated manifests remains
+[open work](https://github.com/gamail767yo-a11y/skill-pair-ledger/issues/4).
+
 ## Interpret the comparison
 
 - Supply one baseline and one candidate manifest from the same experiment.

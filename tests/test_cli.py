@@ -74,6 +74,36 @@ class TestPublicEntryPoint(unittest.TestCase):
         self.assertEqual("", out.stdout)
         self.assertIn("incompatible", out.stderr)
 
+    def test_explicit_repeat_identity_gate(self):
+        root = FIXTURES/"improves"
+        baseline = json.loads((root/"baseline.json").read_text(encoding="utf-8"))
+        candidate = json.loads((root/"candidate.json").read_text(encoding="utf-8"))
+        legacy = self.run_cli("compare", root/"baseline.json", root/"candidate.json", "--format", "json")
+        self.assertEqual(0, legacy.returncode)
+        with tempfile.TemporaryDirectory() as directory:
+            left, right = Path(directory)/"baseline.json", Path(directory)/"candidate.json"
+            baseline.update(schema_version=2, trial_id="repeat-PRIVATE-1")
+            candidate.update(schema_version=2, trial_id="repeat-PRIVATE-1")
+            left.write_text(json.dumps(baseline), encoding="utf-8")
+            right.write_text(json.dumps(candidate), encoding="utf-8")
+            matched = self.run_cli("compare", left, right, "--format", "json")
+            self.assertEqual((0, legacy.stdout), (matched.returncode, matched.stdout))
+            for mode in ("text", "json", "html"):
+                candidate["trial_id"] = "repeat-PRIVATE-2"
+                right.write_text(json.dumps(candidate), encoding="utf-8")
+                wrong = self.run_cli("compare", left, right, "--format", mode)
+                self.assertEqual((2, ""), (wrong.returncode, wrong.stdout))
+                self.assertIn("incompatible repeat identity", wrong.stderr)
+                self.assertNotIn("PRIVATE", wrong.stderr)
+            del candidate["trial_id"]
+            right.write_text(json.dumps(candidate), encoding="utf-8")
+            missing = self.run_cli("compare", left, right, "--format", "json")
+            self.assertEqual((2, ""), (missing.returncode, missing.stdout))
+            candidate["schema_version"] = 1
+            right.write_text(json.dumps(candidate), encoding="utf-8")
+            mixed = self.run_cli("compare", left, right, "--format", "json")
+            self.assertEqual((2, ""), (mixed.returncode, mixed.stdout))
+
     def test_mixed_provenance_refused_in_cli(self):
         root = FIXTURES/"improves"
         candidate = json.loads((root/"candidate.json").read_text(encoding="utf-8"))
