@@ -31,6 +31,7 @@ jobs:
       - name: Verify packaged fixtures outside the checkout
         shell: bash
         run: |
+          python "$GITHUB_WORKSPACE/scripts/verify_release_candidate.py"
           cd "$RUNNER_TEMP"
           skill-pair-ledger demo --fixture mixed --format json > ledger-installed.json
           python -m json.tool ledger-installed.json > /dev/null
@@ -42,6 +43,7 @@ jobs:
           python -m pip wheel --disable-pip-version-check --no-deps -w "${RUNNER_TEMP}/ledger-dist" .
           python -m venv "${RUNNER_TEMP}/ledger-venv"
           "${RUNNER_TEMP}/ledger-venv/bin/python" -m pip install --no-index --no-deps "${RUNNER_TEMP}"/ledger-dist/*.whl
+          "$RUNNER_TEMP/ledger-venv/bin/python" "$GITHUB_WORKSPACE/scripts/verify_release_candidate.py"
           cd "$RUNNER_TEMP"
           cli="${RUNNER_TEMP}/ledger-venv/bin/skill-pair-ledger"
           "$cli" demo --fixture mixed --format json > plain.json

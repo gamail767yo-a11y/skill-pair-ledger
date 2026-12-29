@@ -30,7 +30,7 @@ class TestPublicEntryPoint(unittest.TestCase):
     def test_version_matches_release(self):
         out = self.run_cli("--version")
         self.assertEqual(0, out.returncode)
-        self.assertEqual("skill-pair-ledger 0.2.2\n", out.stdout)
+        self.assertEqual("skill-pair-ledger 0.3.0rc1\n", out.stdout)
         self.assertEqual("", out.stderr)
 
     def test_wrong_cli_flag_does_not_echo_position(self):
