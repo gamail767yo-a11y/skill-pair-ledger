@@ -73,6 +73,7 @@ class Manifest:
     environment: dict[str, str]
     cases: dict[str, Case]
     schema_version: int = 1
+    trial_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -86,6 +87,7 @@ class Roster:
 
 _ROSTER = frozenset({"schema_version", "experiment_id", "provenance", "environment", "case_ids"})
 _TOP = frozenset({"schema_version", "experiment_id", "variant", "provenance", "environment", "cases"})
+_TOP_V2 = _TOP | {"trial_id"}
 _ENV = ("model", "runtime", "suite_revision", "settings_id")
 _CASE = frozenset({"id", "criteria_id", "status", "goal", "tests", "usage"})
 _TESTS = frozenset({"passed", "total"})
@@ -229,9 +231,13 @@ def _parse_json(data: bytes, *, allow_floats: bool = False) -> object:
 
 def parse_manifest(data: bytes) -> Manifest:
     """Parse a UTF-8 manifest; raw input is never attached to a public error."""
-    source = _record(_parse_json(data), _TOP)
-    if type(source["schema_version"]) is not int or source["schema_version"] != 1:
+    raw = _parse_json(data)
+    version = raw.get("schema_version") if isinstance(raw, dict) else None
+    # Keep v1 exact; v2 explicitly requires one repeat identifier for the entire arm.
+    source = _record(raw, _TOP_V2 if type(version) is int and version == 2 else _TOP)
+    if type(version) is not int or version not in (1, 2):
         raise ManifestError("version")
+    trial_id = _identify(source["trial_id"]) if version == 2 else None
     variant = source["variant"]
     if variant not in ("baseline", "candidate"):
         raise ManifestError("schema")
@@ -258,6 +264,8 @@ def parse_manifest(data: bytes) -> Manifest:
         provenance=provenance,
         environment=environment,
         cases=cases,
+        schema_version=version,
+        trial_id=trial_id,
     )
 
 

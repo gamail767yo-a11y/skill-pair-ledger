@@ -133,7 +133,25 @@ class ParseManifestTest(unittest.TestCase):
 
     def test_version_number_does_not_coerce_json_true(self) -> None:
         self.error(encode(sample(schema_version=True)), "version")
-        self.error(encode(sample(schema_version=2)), "version")
+        self.error(encode(sample(schema_version=3)), "version")
+
+    def test_legacy_v1_rejects_repeat_identifier(self) -> None:
+        self.error(encode(sample(trial_id="repeat-1")), "schema")
+        self.assertIsNone(parse_manifest(encode(sample())).trial_id)
+
+    def test_v2_requires_an_explicit_exact_repeat_identifier(self) -> None:
+        manifest = parse_manifest(encode(sample(schema_version=2, trial_id="repeat-α")))
+        self.assertEqual(2, manifest.schema_version)
+        self.assertEqual("repeat-α", manifest.trial_id)
+        self.error(encode(sample(schema_version=2)), "schema")
+        for bad in (None, "", " repeat", "repeat\n1", "x" * 129, 1):
+            with self.subTest(bad=repr(bad)):
+                self.error(encode(sample(schema_version=2, trial_id=bad)), "identifier")
+
+    def test_v2_rejects_unknown_fields_and_duplicate_trial_id(self) -> None:
+        self.error(encode(sample(schema_version=2, trial_id="repeat-1", secret="hidden")), "schema")
+        data = encode(sample(schema_version=2, trial_id="repeat-1"))
+        self.error(b'{"trial_id": "repeat-2",' + data[1:], "duplicate_key")
 
     def test_invalid_utf8_is_not_lossily_decoded(self) -> None:
         self.error(encode(sample()).replace(b"fixture-model", b"fixture-\xff"), "language")

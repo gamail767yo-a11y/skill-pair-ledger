@@ -8,6 +8,10 @@ from typing import TYPE_CHECKING, Literal
 if TYPE_CHECKING:
     from .model import Case, Manifest, Roster
 
+class RepeatIdentityError(ValueError):
+    """An explicit repeat identity cannot safely be paired."""
+
+
 Outcome = Literal["candidate_wins", "ties", "baseline_wins"]
 Exclusion = Literal["unavailable", "criteria_mismatch", "test_total_mismatch"]
 
@@ -87,6 +91,13 @@ def pair(baseline: Manifest, candidate: Manifest, roster: Roster | None = None) 
         raise ValueError("comparison requires baseline and candidate variants in that order")
     if baseline.experiment_id != candidate.experiment_id:
         raise ValueError("runs describe different experiments")
+    if baseline.schema_version != candidate.schema_version:
+        raise RepeatIdentityError("runs have different manifest schema versions")
+    if baseline.schema_version == 2 and (
+        baseline.trial_id is None or candidate.trial_id is None
+        or baseline.trial_id != candidate.trial_id
+    ):
+        raise RepeatIdentityError("runs lack matching repeat identity")
     if baseline.provenance != candidate.provenance:
         raise ValueError("runs have different provenance")
     if baseline.environment != candidate.environment:
