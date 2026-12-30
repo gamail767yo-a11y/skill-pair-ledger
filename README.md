@@ -12,7 +12,7 @@ It does not launch agents, execute Skill contents, call a model or model judge, 
 
 [Worked example: Ten case IDs, only five fair comparisons](docs/field-note.md)
 
-**Check an existing skill-creator benchmark:** [audit planned cases, roles and repeats](docs/benchmark-audit.md) without rerunning a model. The command is included in the [published v0.2.2 release](https://github.com/gamail767yo-a11y/skill-pair-ledger/releases/tag/v0.2.2). It is also available in the development checkout. See [release notes](#release-notes-v022).
+**Check an existing skill-creator benchmark:** [audit planned cases, roles and repeats](docs/benchmark-audit.md) without rerunning a model. The command is included in the [published v0.2.2 release](https://github.com/gamail767yo-a11y/skill-pair-ledger/releases/tag/v0.2.2). It is also available in the development checkout. See [release notes](#release-notes-v022). [Freeze the planned IDs directly from the saved skill-creator evals.json](docs/benchmark-audit.md#freeze-the-plan-from-the-original-evalsjson).
 
 ## See the difference in one minute
 

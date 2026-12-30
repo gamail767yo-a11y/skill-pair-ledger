@@ -17,6 +17,57 @@ The second records only the candidate, exits 1, and identifies the missing
 baseline slot: eval 0, run 1. With this checkout installed the equivalent
 command is `skill-pair-ledger audit benchmark.json --plan plan.json`.
 
+## Freeze the plan from the original evals.json
+
+If you already author skills with skill-creator, start from the saved
+`evals/evals.json` **before running the evaluations**. Its public
+[documented schema](https://github.com/anthropics/skills/blob/main/skills/skill-creator/references/schemas.md)
+assigns an integer ID to every planned case. The local
+[reference helper](../examples/freeze_skill_creator_plan.py) creates a
+new audit plan from these IDs without copying prompts, expected outputs,
+assertions or referenced file paths. It does not open those files, run a
+skill, access models or verify outcomes. It is a source-checkout example
+which reuses the existing audit validation (tested with the released
+v0.2.2 package); it is not a new bundled CLI command.
+
+### Try the missing-whole-case example
+
+From the current source checkout, using Python 3.11+ in an isolated
+virtual environment, install the [published v0.2.2 wheel](https://github.com/gamail767yo-a11y/skill-pair-ledger/releases/tag/v0.2.2)
+you downloaded (verify its published SHA-256). If it is in your current
+directory:
+
+```sh
+python -m pip install --no-index --no-deps skill_pair_ledger-0.2.2-py3-none-any.whl
+```
+
+Run these on the included [synthetic saved evals](benchmark-audit/planned-evals.json).
+The baseline, candidate, and every planned repeat number are deliberate
+choices. Use a new output filename; the helper refuses to overwrite it.
+
+```sh
+python -I examples/freeze_skill_creator_plan.py docs/benchmark-audit/planned-evals.json \
+  --baseline without_skill --candidate with_skill --run-number 1 --output frozen-plan.json
+python -I -m skillscore audit docs/benchmark-audit/complete.json --plan frozen-plan.json
+```
+
+The command exits **1**: 4 planned slots, 2 recorded rows, 2 missing slots
+(both roles of case 2, run 1), even though the candidate for case 0 passed
+every assertion. Auditing that same benchmark against the original one-case
+plan instead exits 0. These are invented data, not model performance. The
+actual released wheel's local CLI has been checked against both cases.
+
+For your own file, substitute your original `evals.json`, explicit role
+labels and repeat numbers; repeat `--run-number` for each expected repeat.
+Keep the frozen plan separate from the later `benchmark.json`; do not
+derive planned membership from observed rows. The helper accepts only one
+explicit bounded local regular file as input, validates unique numeric
+case IDs and the audit's slot limit, and writes only the newly named plan.
+Its numeric IDs may still describe a private evaluation; review before
+sharing. On failure do not use an incomplete newly created plan. The
+helper cannot establish that a plan was saved before a run or that the
+reported results are authentic.
+
 ## Plan and supported format
 
 Write the plan **before** the experiments. A list reconstructed from observed
