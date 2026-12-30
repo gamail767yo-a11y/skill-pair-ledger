@@ -72,6 +72,8 @@ def _options() -> argparse.ArgumentParser:
     audit.add_argument("benchmark", type=Path)
     audit.add_argument("--plan", type=Path, required=True, metavar="FILE",
                        help="independently planned cases, run numbers, and role labels")
+    audit.add_argument("--require-matched-assertion-counts", action="store_true",
+                       help="also require equal nonzero assertion totals in every unique planned pair")
     return parser
 
 
@@ -133,13 +135,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         from .benchmark import audit_files
 
         try:
-            result = audit_files(args.benchmark, args.plan)
+            result = audit_files(args.benchmark, args.plan,
+                                 require_matched_assertion_counts=args.require_matched_assertion_counts)
         except (OSError, ValueError):
             sys.stderr.write(f"{PROGRAM}: invalid local benchmark or plan. See audit documentation.\n")
             return 2
         if not _emit_report(json.dumps(result, sort_keys=True)):
             return 2
-        return 0 if result["coverage_complete"] else 1
+        counts_match = result.get("assertion_count_check", {}).get("all_planned_pairs_match", True)
+        return 0 if result["coverage_complete"] and counts_match else 1
 
     try:
         if args.action == "demo":

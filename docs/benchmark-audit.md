@@ -115,3 +115,32 @@ A missing or changed role *label* is detectable; a producer that swaps the
 underlying outcomes while keeping valid labels cannot be detected. Completeness
 does not prove shared seeds, identical criteria, authentic measurements, fair
 test design, successful tasks, model identity, or a statistically significant effect.
+
+## Optional assertion-count check (development checkout only)
+
+A complete set of rows can still record different numbers of assertions.
+For example, baseline 5/5 and candidate 1/1 both have a 100% pass rate,
+but comparing them without noticing the different denominators is risky.
+The upstream [grader guide](https://github.com/anthropics/skills/blob/main/skills/skill-creator/agents/grader.md)
+asks graders to use a consistent standard for each expectation.
+
+```sh
+PYTHONPATH=src python3 -m skillscore audit docs/benchmark-audit/count-mismatch.json --plan docs/benchmark-audit/plan.json --require-matched-assertion-counts
+```
+
+The synthetic example has two uniquely matched rows and complete coverage,
+but exits 1: one planned pair has totals 5 and 1. Without the flag the
+same file exits 0 and the existing report is unchanged. The additional
+`assertion_count_check` object reports planned, compared, unavailable and
+mismatched pairs, plus up to eight sorted mismatch examples (numeric case
+and repeat IDs, baseline/candidate totals). A pair is compared only when
+both planned roles have exactly one row and both totals are positive.
+Missing, duplicated or zero-assertion pairs are unavailable instead of
+being counted as an agreement or mismatch. Unplanned rows never form
+pairs, and the original coverage rules still apply. Exit 0 with the flag
+requires both complete coverage and every planned pair's counts to match.
+
+Equal counts do not establish identical assertions, authentic grading,
+identical seeds, or a fair comparison. This compares **counts only**, not
+outcomes or assertion text. It does not run evals or follow referenced files.
+The published stable v0.2.2 and v0.3.0rc1 packages predate this flag.
