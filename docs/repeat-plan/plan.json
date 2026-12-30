@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "experiment_id": "demo-repeat-plan",
+  "provenance": "synthetic",
+  "environment": {
+    "model": "invented-model",
+    "runtime": "invented-runtime",
+    "suite_revision": "demo-suite-v1",
+    "settings_id": "example-only"
+  },
+  "case_ids": [
+    "demo-case"
+  ],
+  "trial_ids": [
+    "repeat-01",
+    "repeat-02"
+  ]
+}

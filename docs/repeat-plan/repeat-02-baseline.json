@@ -1,0 +1,26 @@
+{
+  "schema_version": 2,
+  "experiment_id": "demo-repeat-plan",
+  "variant": "baseline",
+  "provenance": "synthetic",
+  "environment": {
+    "model": "invented-model",
+    "runtime": "invented-runtime",
+    "suite_revision": "demo-suite-v1",
+    "settings_id": "example-only"
+  },
+  "trial_id": "repeat-02",
+  "cases": [
+    {
+      "id": "demo-case",
+      "criteria_id": "dummy-criteria-v1",
+      "status": "completed",
+      "goal": true,
+      "tests": {
+        "passed": 2,
+        "total": 2
+      },
+      "usage": null
+    }
+  ]
+}
