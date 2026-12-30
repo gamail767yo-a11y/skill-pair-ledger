@@ -1,0 +1,92 @@
+# One-shot release evidence; do not merge this temporary workflow.
+name: RC exact Linux wheel on Windows
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/rc-exact-wheel-windows.yml'
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  exact-rc-wheel-windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.12']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: 33a567302b5dfb20465d5d5597af70e8c7f32dbe
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Verify source and native Windows interpreter
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $head = git rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or $head -cne '33a567302b5dfb20465d5d5597af70e8c7f32dbe') { throw 'Wrong source commit' }
+          python -c "import sys,struct; assert sys.platform == 'win32' and struct.calcsize('P') == 8"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Download and verify the identical previously tested wheel
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $repo = 'gamail767yo-a11y/skill-pair-ledger'
+          $artifactId = '18172746074'
+          $runId = '52586065575'
+          $artifactName = 'skill-pair-ledger-py3.12'
+          $expectedZipDigest = 'sha256:d0c790cca2c4b890a5c98db1cde9fec0ee1ab5ec1a080b8d645e81a3affd1167'
+          $wheelName = 'skill_pair_ledger-0.3.0rc1-py3-none-any.whl'
+          $expectedHash = 'a4a854cfd5028c649fd3192fb27e05d86c8b85e0e674e030534957ab420c45a9'
+          $metaText = gh api "repos/$repo/actions/artifacts/$artifactId"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $meta = $metaText -join "`n" | ConvertFrom-Json
+          if ([string]$meta.id -cne $artifactId -or $meta.name -cne $artifactName -or $meta.expired -ne $false -or $meta.digest -cne $expectedZipDigest -or [string]$meta.workflow_run.id -cne $runId -or $meta.workflow_run.head_sha -cne '33a567302b5dfb20465d5d5597af70e8c7f32dbe') { throw 'Wrong artifact metadata' }
+          $dist = Join-Path $env:RUNNER_TEMP 'rc-exact-dist'
+          New-Item -ItemType Directory $dist | Out-Null
+          gh run download $runId --repo $repo --name $artifactName --dir $dist
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $entries = @(Get-ChildItem $dist -Force)
+          if ($entries.Count -ne 2 -or @($entries | Where-Object { $_.PSIsContainer }).Count -ne 0) { throw 'Unexpected artifact contents' }
+          $wheel = Join-Path $dist $wheelName
+          $sums = Join-Path $dist 'SHA256SUMS'
+          $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath $wheel).Hash.ToLowerInvariant()
+          if ($actual -cne $expectedHash) { throw 'Canonical wheel digest mismatch' }
+          if ((Get-Content -Raw -LiteralPath $sums).Trim() -cne "$expectedHash  $wheelName") { throw 'Embedded checksum mismatch' }
+          Write-Output "Verified canonical wheel SHA256 $actual"
+      - name: Install exact bytes, no build and no dependencies
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dist = Join-Path $env:RUNNER_TEMP 'rc-exact-dist'
+          $wheel = Join-Path $dist 'skill_pair_ledger-0.3.0rc1-py3-none-any.whl'
+          if ((Get-FileHash -Algorithm SHA256 -LiteralPath $wheel).Hash.ToLowerInvariant() -cne 'a4a854cfd5028c649fd3192fb27e05d86c8b85e0e674e030534957ab420c45a9') { throw 'Wheel bytes changed' }
+          $venv = Join-Path $env:RUNNER_TEMP 'rc-exact-venv'
+          python -m venv $venv
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $python = Join-Path $venv 'Scripts/python.exe'
+          $cli = Join-Path $venv 'Scripts/skill-pair-ledger.exe'
+          & $python -m pip --disable-pip-version-check install --no-index --no-deps $wheel
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          & $python "$env:GITHUB_WORKSPACE/scripts/verify_release_candidate.py"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Set-Location $env:RUNNER_TEMP
+          $version = & $cli --version
+          if ($LASTEXITCODE -ne 0 -or $version -cne 'skill-pair-ledger 0.3.0rc1') { throw 'Wrong installed CLI version' }
+          $plain = & $cli demo --fixture mixed --format json
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $gated = & $cli demo --fixture mixed --format json --min-coverage 95
+          if ($LASTEXITCODE -ne 1) { exit 1 }
+          if (($plain -join "`n") -cne ($gated -join "`n")) { throw 'Coverage gate changed report' }
+          $plain -join "`n" | ConvertFrom-Json | Out-Null
+          $html = & $cli demo --fixture mixed --format html
+          if ($LASTEXITCODE -ne 0 -or -not ($html -match '<html')) { exit 1 }
+          Write-Output 'Exact canonical Linux CI wheel accepted on native Windows.'
+          exit 0
