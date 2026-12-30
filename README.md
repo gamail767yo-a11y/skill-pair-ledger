@@ -111,6 +111,8 @@ Exit **0** means a valid report with no requested gate failure, even when
 the candidate lost. Exit **1** means a requested coverage or roster gate failed;
 stdout still contains the full report. Exit **2** means invalid input,
 conflicting experiment metadata, or another comparison setup error.
+In the current development checkout, a report write/flush failure also exits 2;
+discard any partial stdout rather than treating it as a coverage verdict.
 Choose `--format text`, `json`, or `html`; reports go to stdout.
 
 ### Prevent a partial comparison from passing CI
