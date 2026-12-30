@@ -26,12 +26,16 @@ class BenchmarkAuditTest(unittest.TestCase):
                      "eval_ids": [0, 2], "run_numbers": [1, 2]}
         self.rows = [row(i, c, n) for i in [0, 2] for c in ["without_skill", "with_skill"] for n in [1, 2]]
 
-    def invoke(self):
+    def invoke_raw(self, *flags):
         out, err = StringIO(), StringIO()
         with redirect_stdout(out), redirect_stderr(err):
-            code = main(["audit", str(self.b), "--plan", str(self.p)])
+            code = main(["audit", str(self.b), "--plan", str(self.p), *flags])
         self.assertNotIn("PRIVATE", out.getvalue() + err.getvalue())
-        return code, json.loads(out.getvalue()) if out.getvalue() else None
+        return code, out.getvalue()
+
+    def invoke(self, *flags):
+        code, output = self.invoke_raw(*flags)
+        return code, json.loads(output) if output else None
 
     def run_files(self, rows=None, plan=None):
         self.b.write_text(json.dumps({"runs": self.rows if rows is None else rows,
@@ -137,3 +141,68 @@ class BenchmarkAuditTest(unittest.TestCase):
             rows = deepcopy(self.rows)
             del rows[0][field]
             self.assertEqual(self.run_files(rows)[0], 2)
+
+    def test_optional_count_gate_matches_same_case_and_repeat_not_totals(self):
+        flag = "--require-matched-assertion-counts"
+        self.rows[0]["result"] = {"passed": 5, "failed": 0, "total": 5}
+        self.rows[2]["result"] = {"passed": 1, "failed": 0, "total": 1}
+        code, legacy = self.run_files()
+        self.assertEqual((code, legacy["coverage_complete"]), (0, True))
+        raw_before = self.invoke_raw()
+        code, gated = self.invoke(flag)
+        self.assertEqual(code, 1)
+        check = gated.pop("assertion_count_check")
+        self.assertEqual(gated, legacy)
+        self.assertEqual(check, {"all_planned_pairs_match": False, "planned_pairs": 4,
+                                 "compared_pairs": 4, "unavailable_pairs": 0, "mismatched_pairs": 1,
+                                 "mismatch_examples": [{"eval_id": 0, "run_number": 1,
+                                                        "baseline_total": 5, "candidate_total": 1}]})
+        self.assertEqual(self.invoke_raw(), raw_before)
+        self.run_files(list(reversed(self.rows)))
+        self.assertEqual(self.invoke(flag), (1, {**legacy, "assertion_count_check": check}))
+
+    def test_optional_count_gate_accepts_equal_nonzero_even_when_all_fail(self):
+        for r in self.rows:
+            r["result"] = {"passed": 0, "failed": 2, "total": 2}
+        self.run_files()
+        code, result = self.invoke("--require-matched-assertion-counts")
+        self.assertEqual(code, 0)
+        self.assertEqual(result["assertion_count_check"], {
+            "all_planned_pairs_match": True, "planned_pairs": 4, "compared_pairs": 4,
+            "unavailable_pairs": 0, "mismatched_pairs": 0, "mismatch_examples": []})
+
+    def test_optional_count_gate_does_not_choose_missing_duplicate_empty_pairs(self):
+        flag = "--require-matched-assertion-counts"
+        rows = deepcopy(self.rows)
+        rows[2]["result"] = {"passed": 1, "failed": 0, "total": 1}
+        rows[3]["result"] = {"passed": 0, "failed": 0, "total": 0}
+        rows.append(deepcopy(rows[0]))  # ambiguous pair (0,1), despite different candidate total
+        rows.pop(4)  # missing baseline (2,1)
+        self.run_files(rows)
+        code, report = self.invoke(flag)
+        self.assertEqual(code, 1)
+        self.assertEqual(report["assertion_count_check"], {
+            "all_planned_pairs_match": False, "planned_pairs": 4, "compared_pairs": 1,
+            "unavailable_pairs": 3, "mismatched_pairs": 0, "mismatch_examples": []})
+        self.run_files([])
+        self.assertEqual(self.invoke(flag)[1]["assertion_count_check"]["unavailable_pairs"], 4)
+
+    def test_count_gate_report_bounded_and_never_compares_unplanned_pairs(self):
+        plan = {**self.plan, "eval_ids": list(range(10)), "run_numbers": [1]}
+        rows = [row(i,c) for i in range(10) for c in ["without_skill", "with_skill"]]
+        for r in rows[1::2]:
+            r["result"] = {"passed": 1, "failed": 0, "total": 1, "note": "PRIVATE-CHECK"}
+        rows += [row(99,"without_skill"), row(99,"with_skill")]
+        rows.append(row(0,"PRIVATE-ROLE"))
+        self.run_files(rows, plan)
+        code, result = self.invoke("--require-matched-assertion-counts")
+        self.assertEqual(code, 1)
+        check = result["assertion_count_check"]
+        self.assertEqual((check["planned_pairs"], check["compared_pairs"], check["mismatched_pairs"],
+                          check["unavailable_pairs"], len(check["mismatch_examples"])), (10,10,10,0,8))
+        self.assertEqual([x["eval_id"] for x in check["mismatch_examples"]], list(range(8)))
+        self.assertEqual((result["unexpected_rows"], result["unknown_role_rows"]), (2,1))
+
+    def test_optional_count_gate_malformed_input_still_exits_two_without_report(self):
+        self.run_files([{**self.rows[0], "result": {"passed": 1, "failed": 0, "total": 2}}])
+        self.assertEqual(self.invoke("--require-matched-assertion-counts"), (2, None))
