@@ -57,6 +57,9 @@ are opened. Each explicit file must be regular, non-symlink, UTF-8, at most
 JSON output contains counts and up to eight missing examples using numeric
 case IDs, role names assigned by the plan, and run numbers. Unexpected rows,
 duplicates and rows with zero assertions may overlap: do not sum the counts.
+In the current development checkout, a report write/flush failure also exits 2;
+discard any partial stdout rather than treating it as a coverage result.
+
 A missing or changed role *label* is detectable; a producer that swaps the
 underlying outcomes while keeping valid labels cannot be detected. Completeness
 does not prove shared seeds, identical criteria, authentic measurements, fair

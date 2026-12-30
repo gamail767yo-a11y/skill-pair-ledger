@@ -2,6 +2,7 @@
 import argparse
 from importlib import resources
 from io import TextIOWrapper
+import os
 from pathlib import Path
 import sys
 from typing import Sequence
@@ -80,8 +81,35 @@ def _demo(name: str):
                  for variant in ("baseline", "candidate"))
 
 
+def _emit_report(output: str) -> bool:
+    """Do not return a coverage verdict until stdout accepts the full report."""
+    stream = sys.stdout
+    try:
+        stream.write(output if output.endswith("\n") else output + "\n")
+        stream.flush()
+    except (OSError, ValueError):
+        # CPython flushes standard streams again when it exits. If the normal
+        # process stdout is broken, replace its descriptor with the null device
+        # so that a second flush cannot overwrite exit 2 with exit 120.
+        # Do not alter a substituted stream belonging to an embedded caller.
+        if stream is sys.__stdout__ and isinstance(stream, TextIOWrapper):
+            try:
+                if stream.fileno() == 1:
+                    fd = os.open(os.devnull, os.O_WRONLY)
+                    if fd != 1:
+                        try:
+                            os.dup2(fd, 1)
+                        finally:
+                            os.close(fd)
+            except (OSError, ValueError):
+                pass
+        sys.stderr.write(f"{PROGRAM}: could not write the complete report.\n")
+        return False
+    return True
+
+
 def main(argv: Sequence[str] | None = None) -> int:
-    """Exit 0 for a report, 1 for policy failure, 2 for invalid input."""
+    """Exit 0 for a report, 1 for policy failure, 2 for invalid input or report failure."""
     # The formats contain Unicode. Windows redirected standard output may
     # otherwise default to a legacy code page and fail before writing a report.
     # Apply the CLI's UTF-8 contract only to actual text streams; embedded
@@ -109,7 +137,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         except (OSError, ValueError):
             sys.stderr.write(f"{PROGRAM}: invalid local benchmark or plan. See audit documentation.\n")
             return 2
-        sys.stdout.write(json.dumps(result, sort_keys=True) + "\n")
+        if not _emit_report(json.dumps(result, sort_keys=True)):
+            return 2
         return 0 if result["coverage_complete"] else 1
 
     try:
@@ -138,7 +167,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     denominator = args.expected_cases if args.expected_cases is not None else coverage["union"]
     comparable = coverage["comparable"]
     output = render(result, args.format)
-    sys.stdout.write(output if output.endswith("\n") else output + "\n")
+    if not _emit_report(output):
+        return 2
     if roster is not None:
         counts = result["roster"]
         if counts["missing"] or counts["unexpected"]:

@@ -210,6 +210,36 @@ class TestPublicEntryPoint(unittest.TestCase):
         self.assertEqual(0, json.loads(fail.stdout)["coverage"]["union"])
         self.assertIn("0/0 observed", fail.stderr)
 
+    def test_closed_report_pipe_is_output_error_not_gate_verdict(self):
+        audit = ROOT / "docs" / "benchmark-audit"
+        cases = [
+            ("demo", "--format", "json"),
+            ("demo", "--fixture", "mixed", "--format", "json", "--min-coverage", "95"),
+            ("demo", "--format", "html"),
+            ("compare", FIXTURES / "improves" / "baseline.json",
+             FIXTURES / "improves" / "candidate.json", "--format", "text"),
+            ("audit", audit / "complete.json", "--plan", audit / "plan.json"),
+            ("audit", audit / "incomplete.json", "--plan", audit / "plan.json"),
+        ]
+        env = os.environ.copy()
+        env["PYTHONPATH"] = str(ROOT / "src")
+        env["PYTHONIOENCODING"] = "ascii"
+        for arguments in cases:
+            with self.subTest(arguments=arguments):
+                read_fd, write_fd = os.pipe()
+                os.close(read_fd)
+                try:
+                    result = subprocess.run(
+                        [sys.executable, "-m", "skillscore", *map(str, arguments)],
+                        cwd=ROOT, env=env, stdout=write_fd, stderr=subprocess.PIPE,
+                        encoding="utf-8", timeout=10,
+                    )
+                finally:
+                    os.close(write_fd)
+                self.assertEqual(2, result.returncode, result.stderr)
+                self.assertEqual("skill-pair-ledger: could not write the complete report.\n",
+                                 result.stderr)
+
     def test_failed_gate_still_writes_complete_html(self):
         normal = self.run_cli("demo", "--fixture", "mixed", "--format", "html")
         fail = self.run_cli("demo", "--fixture", "mixed", "--format", "html", "--min-coverage", "51")
