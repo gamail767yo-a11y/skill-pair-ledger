@@ -1,0 +1,25 @@
+{
+  "skill_name": "synthetic-example",
+  "evals": [
+    {
+      "id": 2,
+      "prompt": "synthetic omitted case",
+      "expected_output": "dummy output B",
+      "files": [
+        "DO-NOT-OPEN-dummy-input.txt"
+      ],
+      "expectations": [
+        "dummy assertion B"
+      ]
+    },
+    {
+      "id": 0,
+      "prompt": "synthetic observed case",
+      "expected_output": "dummy output A",
+      "files": [],
+      "expectations": [
+        "dummy assertion A"
+      ]
+    }
+  ]
+}
