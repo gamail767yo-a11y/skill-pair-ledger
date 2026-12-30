@@ -37,7 +37,10 @@ def load_plan(path):
         raise ManifestError("identifier")
     # Reuse the existing bounded, exact v1 roster schema for case membership
     # and experiment/environment identity rather than extending the core parser.
-    roster = parse_roster(json.dumps({key: raw[key] for key in ROSTER_KEYS}).encode("utf-8"))
+    roster = parse_roster(
+        json.dumps({key: raw[key] for key in ROSTER_KEYS}, ensure_ascii=False,
+                   separators=(",", ":")).encode("utf-8")
+    )
     return roster, trial_ids
 
 

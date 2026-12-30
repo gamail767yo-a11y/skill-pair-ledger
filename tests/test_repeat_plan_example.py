@@ -79,6 +79,18 @@ class RepeatPlanExampleTests(unittest.TestCase):
         absent = self.gate([], code=1)
         self.assertEqual((absent["missing_trials"], absent["missing_arms"]), (2, 4))
 
+    def test_large_unicode_roster_remains_within_byte_cap(self):
+        plan = json.loads(PLAN.read_text(encoding="utf-8"))
+        plan["case_ids"] = ["界" * 122 + f"{i:06d}" for i in range(4096)]
+        encoded = json.dumps(plan, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        self.assertLessEqual(len(encoded), 2 * 1024 * 1024)
+        self.assertGreater(len(json.dumps(plan).encode("utf-8")), 2 * 1024 * 1024)
+        path = self.scratch / (PRIVATE + "-unicode.json")
+        path.write_bytes(encoded)
+        report = self.gate([], plan=path, code=1)
+        self.assertEqual((report["planned_trials"], report["missing_trials"], report["missing_arms"]),
+                         (2, 2, 4))
+
     def test_missing_arm_and_mismatched_trial_are_not_paired(self):
         a = self.gate(ARMS[:3], code=1)
         self.assertEqual((a["paired_trials"], a["missing_arms"], a["missing_trials"]), (1, 1, 0))
