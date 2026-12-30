@@ -218,7 +218,10 @@ This check prevents mismatched declared repeats; it does not prove the
 labels are authentic, account for an entirely missing repeat, pool trials,
 or estimate statistical significance. For planned repeat-slot coverage in
 a skill-creator export, use the separate [audit command](docs/benchmark-audit.md).
-A programmatic plan for a set of generic repeated manifests remains
+Try the [checked repeat-plan reference](docs/repeat-plan.md) for generic
+schema-2 manifests: it detects an entire missing repeat, not just a
+mismatch between two supplied arms. It is a source-checkout example,
+not a packaged command. Generic repeat handling remains
 [open work](https://github.com/gamail767yo-a11y/skill-pair-ledger/issues/4).
 
 ## Interpret the comparison
