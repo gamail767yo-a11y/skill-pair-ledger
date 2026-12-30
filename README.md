@@ -2,7 +2,9 @@
 
 **[▶ Watch the original v0.2.0 walkthrough (MP4)](https://github.com/gamail767yo-a11y/skill-pair-ledger/releases/download/v0.2.0/skill-pair-ledger-motion.mp4)**
 
-[**Try the no-install proof demo**](https://gamail767yo-a11y.github.io/skill-pair-ledger/) · [**Download the latest release**](https://github.com/gamail767yo-a11y/skill-pair-ledger/releases/latest)
+[**Try the no-install proof demo**](https://gamail767yo-a11y.github.io/skill-pair-ledger/) · [**Download the latest stable release**](https://github.com/gamail767yo-a11y/skill-pair-ledger/releases/latest)
+
+For opt-in repeat identity checks, see the [v0.3.0rc1 prerelease](https://github.com/gamail767yo-a11y/skill-pair-ledger/releases/tag/v0.3.0rc1). Stable remains v0.2.2.
 
 **Compare recorded skill-on and skill-off results without rerunning the agent.**
 
@@ -75,18 +77,37 @@ If you already use
 PYTHONPATH=src uv run --offline --no-project --no-python-downloads python -m skillscore demo
 ```
 
-### Development candidate: 0.3.0rc1 (not published)
+### Opt-in prerelease: 0.3.0rc1
 
-The version printed by a development build now distinguishes it from the
-published v0.2.2 wheel. Proposed changes since v0.2.2:
+[v0.3.0rc1 on GitHub](https://github.com/gamail767yo-a11y/skill-pair-ledger/releases/tag/v0.3.0rc1)
+is a published release candidate, pinned to source commit
+`33a567302b5dfb20465d5d5597af70e8c7f32dbe`. Stable remains v0.2.2.
+Changes in the candidate since v0.2.2:
 
-- Opt-in manifest schema 2 detects mismatched declared repeat identities before comparison. See [repeat identity](#keep-independent-repeats-from-being-accidentally-paired-development-checkout-only).
-- Redirected reports use UTF-8; native Windows source and rebuilt-wheel checks are included in CI.
+- Opt-in manifest schema 2 detects mismatched declared repeat identities before comparison. See [repeat identity](#keep-independent-repeats-from-being-accidentally-paired).
+- Redirected reports use UTF-8; native Windows Python 3.11/3.12 source, rebuilt-wheel and exact published-wheel checks passed.
 - Legacy manifest schema 1 and report shapes remain unchanged.
 
-This is a candidate, not a downloadable release. The current release remains
-v0.2.2, with its original Linux-only release verification. No pooling,
-statistical significance, or proof of actual skill use is added.
+To try the candidate without replacing a stable installation, download the wheel,
+source archive and `SHA256SUMS` from the prerelease page into a new empty
+directory. On Linux with Python 3.11 or newer, verify both archives before
+installing the wheel in a new isolated environment:
+
+```sh
+sha256sum -c SHA256SUMS && \
+  python3 -m venv .venv-rc && \
+  .venv-rc/bin/python -m pip install --no-index --no-deps ./skill_pair_ledger-0.3.0rc1-py3-none-any.whl && \
+  .venv-rc/bin/skill-pair-ledger --version && \
+  .venv-rc/bin/skill-pair-ledger demo --fixture mixed
+```
+
+Expected version: `0.3.0rc1`. Stop if either checksum fails. The
+[release notes](https://github.com/gamail767yo-a11y/skill-pair-ledger/releases/tag/v0.3.0rc1)
+link the native Windows and Linux checks and explain PowerShell checksum
+verification. macOS was not tested. The demo is synthetic; no pooling,
+statistical significance, proof of actual skill use, PyPI or Homebrew
+prerelease publication is claimed. Newer development checkout changes are not
+included in these pinned release assets, even if the checkout reports the same version.
 
 ### Release notes: v0.2.2
 
@@ -197,10 +218,12 @@ aggregates results and does not expose case IDs, validation input or file
 paths. Aggregate measurements may still describe a private experiment;
 review a report before sharing.
 
-### Keep independent repeats from being accidentally paired (development checkout only)
+<a id="keep-independent-repeats-from-being-accidentally-paired-development-checkout-only"></a>
+
+### Keep independent repeats from being accidentally paired
 
 When running the same cases multiple times, decide each repeat identifier in advance.
-In the development checkout, manifest schema **2** has the same exact fields as
+In the published v0.3.0rc1 prerelease and the development checkout, manifest schema **2** has the same exact fields as
 v1 plus one required top-level `trial_id`, a printable identifier of 1–128
 characters. Both arms of one repeat must declare schema 2 and the exact same
 `trial_id`. A mismatched or missing identifier, or a v1/v2 mixture, exits **2**
@@ -213,7 +236,7 @@ manifests for the independently planned first repeat. Keep `repeat-02` in
 its own baseline and candidate files, then run `compare` separately per
 repeat. Do not concatenate the manifests or rerun only one arm under a
 previous identifier. You can reuse the experiment’s v1 roster to check case
-membership in every repeat. The currently published v0.2.2 does **not**
+membership in every repeat. The stable v0.2.2 release does **not**
 support schema 2.
 
 This check prevents mismatched declared repeats; it does not prove the
