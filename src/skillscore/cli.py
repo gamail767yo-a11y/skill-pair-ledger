@@ -39,7 +39,7 @@ def _integer_between(lower: int, upper: int):
 
 def _coverage_flags(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--min-coverage", type=_integer_between(1, 100), metavar="PERCENT",
-                        help="fail when comparable pairs cover less than 1–100% of the case count")
+                        help="fail if comparable coverage falls below this percentage (1 to 100)")
     parser.add_argument("--expected-cases", type=_integer_between(1, 8192), metavar="COUNT",
                         help="use this planned count instead of the observed union for the coverage gate")
 

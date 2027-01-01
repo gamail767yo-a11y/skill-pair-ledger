@@ -27,6 +27,16 @@ class TestPublicEntryPoint(unittest.TestCase):
         self.assertIn("compare", out.stdout)
         self.assertIn("demo", out.stdout)
 
+    def test_each_subcommand_help(self):
+        for action in ("compare", "demo", "audit"):
+            with self.subTest(action=action):
+                out = self.run_cli(action, "--help")
+                self.assertEqual(0, out.returncode, out.stderr)
+                self.assertIn(f"usage: skill-pair-ledger {action}", out.stdout)
+                self.assertEqual("", out.stderr)
+                if action in ("compare", "demo"):
+                    self.assertIn("--min-coverage", out.stdout)
+
     def test_version_matches_release(self):
         out = self.run_cli("--version")
         self.assertEqual(0, out.returncode)
